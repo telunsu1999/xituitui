@@ -100,7 +100,7 @@ public class TechnicianWorkController {
         Long techId = resolveTechnicianId(authHeader);
         log.info("技师 {} 查询待接单列表", techId);
 
-        List<PendingOrderDTO> list = technicianWorkService.getPendingOrders();
+        List<PendingOrderDTO> list = technicianWorkService.getPendingOrders(techId);
         Map<String, Object> result = new HashMap<>();
         result.put("code", 0);
         result.put("message", "查询成功");

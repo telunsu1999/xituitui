@@ -16,6 +16,10 @@ export default defineConfig({
       '/api/tech': {
         target: 'http://localhost:8080',
         changeOrigin: true
+      },
+      '/api/auth': {
+        target: 'http://localhost:8080',
+        changeOrigin: true
       }
     }
   }

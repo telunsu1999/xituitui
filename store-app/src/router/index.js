@@ -2,10 +2,16 @@ import { createRouter, createWebHashHistory } from 'vue-router'
 
 const routes = [
   {
+    path: '/login',
+    name: 'Login',
+    component: () => import('@/views/Login.vue'),
+    meta: { title: '门店登录' }
+  },
+  {
     path: '/',
     name: 'Dashboard',
     component: () => import('@/views/Dashboard.vue'),
-    meta: { title: '数据大盘 - 喜推推门店管理' }
+    meta: { title: '数据大盘 - 喜推推门店管理', requiresAuth: true }
   },
   {
     path: '/orders',
@@ -46,6 +52,15 @@ const router = createRouter({
 
 router.afterEach((to) => {
   document.title = to.meta.title || '喜推推门店管理后台'
+})
+
+router.beforeEach((to, from, next) => {
+  const token = localStorage.getItem('token')
+  if (to.name !== 'Login' && !token) {
+    next({ name: 'Login' })
+  } else {
+    next()
+  }
 })
 
 export default router

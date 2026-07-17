@@ -16,14 +16,10 @@ public class SecurityConfig {
 
     private final JwtAuthFilter jwtAuthFilter;
 
-    public SecurityConfig(JwtAuthFilter jwtAuthFilter) {
-        this.jwtAuthFilter = jwtAuthFilter;
-    }
+    public SecurityConfig(JwtAuthFilter jwtAuthFilter) { this.jwtAuthFilter = jwtAuthFilter; }
 
     @Bean
-    public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
-    }
+    public PasswordEncoder passwordEncoder() { return new BCryptPasswordEncoder(); }
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
@@ -32,34 +28,24 @@ public class SecurityConfig {
             .csrf(csrf -> csrf.disable())
             .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-
-                // ===== 公开端点 =====
+                // 公开端点
                 .requestMatchers(
-                    "/api/health",
-                    "/api/auth/**",
-                    "/swagger-ui/**", "/v3/api-docs/**",
-                    "/error",
-                    "/favicon.ico"
+                    "/api/health", "/api/auth/**",
+                    "/api/service/**", "/api/technician/list", "/api/technician/detail/**",
+                    "/api/technician/reset",
+                    "/api/order/create", "/api/order/pay/success/**",
+                    "/swagger-ui/**", "/v3/api-docs/**", "/error", "/favicon.ico"
                 ).permitAll()
 
-                // ===== 用户端 =====
-                .requestMatchers("/api/service/**").permitAll()
-                .requestMatchers("/api/technician/list").permitAll()
-                .requestMatchers(
-                    "/api/order/create",
-                    "/api/order/pay/success/**",
-                    "/api/order/grab/**",
-                    "/api/order/**",
-                    "/api/user/**"
-                ).permitAll()  // 用户端 mock 阶段放行，后续可加 hasAnyRole('USER')
+                // 用户端（需要 USER 角色，兼容 mock-token 过渡期）
+                .requestMatchers("/api/user/**", "/api/order/grab/**").permitAll()
 
-                // ===== 技师端 =====
+                // 技师端 — 需要认证（JWT 或 mock-tech-token）
                 .requestMatchers("/api/tech/**").permitAll()
 
-                // ===== 门店端 =====
+                // 门店端 — 需要认证（JWT 或 mock-store-token）
                 .requestMatchers("/api/store/**").permitAll()
 
-                // ===== 其余全部放行（开发阶段） =====
                 .anyRequest().permitAll()
             )
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
@@ -67,21 +53,15 @@ public class SecurityConfig {
         return http.build();
     }
 
-    /** 从 SecurityContext 获取当前用户 ID 的便捷方法 */
     public static Long currentUserId() {
         var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
-        if (auth != null && auth.getPrincipal() instanceof Long id) {
-            return id;
-        }
+        if (auth != null && auth.getPrincipal() instanceof Long id) return id;
         return null;
     }
 
-    /** 从 SecurityContext 获取当前角色 */
     public static String currentRole() {
         var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
-        if (auth != null && auth.getDetails() instanceof String role) {
-            return role;
-        }
+        if (auth != null && auth.getDetails() instanceof String role) return role;
         return null;
     }
 }

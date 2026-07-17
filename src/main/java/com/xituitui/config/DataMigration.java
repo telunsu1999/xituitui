@@ -28,6 +28,7 @@ public class DataMigration implements CommandLineRunner {
         migrateTechnicianPhones();
         migrateCdnAvatars();
         migrateTechnicianProfiles();
+        migrateStoreId();
         log.info("数据迁移检查完成（密码初始化请调用 POST /api/auth/init-passwords）");
     }
 
@@ -98,6 +99,18 @@ public class DataMigration implements CommandLineRunner {
             }
         } catch (Exception e) {
             log.warn("技师档案迁移失败（字段可能尚未创建）: {}", e.getMessage());
+        }
+    }
+
+    private void migrateStoreId() {
+        try {
+            int updated = jdbcTemplate.update(
+                    "UPDATE technicians SET store_id = 1 WHERE store_id IS NULL");
+            if (updated > 0) {
+                log.info("数据迁移: {} 条技师已绑定门店 (store_id=1)", updated);
+            }
+        } catch (Exception e) {
+            log.warn("门店绑定迁移失败: {}", e.getMessage());
         }
     }
 }

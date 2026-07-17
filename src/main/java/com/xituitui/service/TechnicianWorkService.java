@@ -10,6 +10,7 @@ import com.xituitui.entity.Technician.TechnicianStatus;
 import com.xituitui.repository.OrderRepository;
 import com.xituitui.repository.TechAppealRepository;
 import com.xituitui.repository.TechnicianRepository;
+import com.xituitui.repository.TechnicianServiceLinkRepository;
 import com.xituitui.util.RedisLockUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -42,26 +43,40 @@ public class TechnicianWorkService {
     private final OrderRepository orderRepository;
     private final TechnicianRepository technicianRepository;
     private final TechAppealRepository techAppealRepository;
+    private final TechnicianServiceLinkRepository serviceLinkRepository;
     private final RedisLockUtil redisLockUtil;
 
     public TechnicianWorkService(OrderRepository orderRepository,
                                   TechnicianRepository technicianRepository,
                                   TechAppealRepository techAppealRepository,
+                                  TechnicianServiceLinkRepository serviceLinkRepository,
                                   RedisLockUtil redisLockUtil) {
         this.orderRepository = orderRepository;
         this.technicianRepository = technicianRepository;
         this.techAppealRepository = techAppealRepository;
+        this.serviceLinkRepository = serviceLinkRepository;
         this.redisLockUtil = redisLockUtil;
     }
 
     /**
-     * 查询待接单列表（状态为 PAID 的订单，按时间倒序）
+     * 查询待接单列表（过滤：仅返回当前技师已开通服务的订单）
      */
     @Transactional(readOnly = true)
-    public List<PendingOrderDTO> getPendingOrders() {
+    public List<PendingOrderDTO> getPendingOrders(Long technicianId) {
+        // 查询该技师已开通的服务项目
+        var activeLinks = serviceLinkRepository.findByTechnicianIdAndIsActiveTrue(technicianId);
+        var allowedServiceIds = activeLinks.stream()
+                .map(link -> link.getServiceItemId())
+                .collect(java.util.stream.Collectors.toSet());
+
         List<Order> orders = orderRepository.findByStatusInOrderByOrderTimeDesc(
                 List.of(OrderStatus.PAID));
-        return orders.stream().map(PendingOrderDTO::fromEntity).toList();
+
+        // 过滤：仅允许已开通服务的订单
+        return orders.stream()
+                .filter(o -> o.getServiceItem() != null && allowedServiceIds.contains(o.getServiceItem().getId()))
+                .map(PendingOrderDTO::fromEntity)
+                .toList();
     }
 
     /**
@@ -98,6 +113,16 @@ public class TechnicianWorkService {
             if (order.getStatus() != OrderStatus.PAID) {
                 throw new IllegalStateException("订单状态不正确，当前状态: " + order.getStatus()
                         + "，需要: " + OrderStatus.PAID);
+            }
+
+            // 3. 校验技师是否已开通该服务
+            if (order.getServiceItem() != null) {
+                boolean hasService = serviceLinkRepository
+                        .existsByTechnicianIdAndServiceItemIdAndIsActiveTrue(technicianId, order.getServiceItem().getId());
+                if (!hasService) {
+                    throw new IllegalStateException(
+                        "您未开通「" + order.getServiceItem().getName() + "」服务，无法接此订单。请联系门店管理员开通。");
+                }
             }
 
             // 3. 更新订单：绑定技师、状态改为 ACCEPTED

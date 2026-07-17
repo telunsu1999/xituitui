@@ -48,8 +48,9 @@ public class Technician extends BaseEntity {
     @Column(nullable = false, length = 20, columnDefinition = "VARCHAR(20) DEFAULT 'OFFLINE'")
     private TechnicianStatus status;
 
+    @Builder.Default
     @Column(nullable = false, precision = 2, scale = 1, columnDefinition = "DECIMAL(2,1) DEFAULT 0.0")
-    private BigDecimal rating;
+    private BigDecimal rating = BigDecimal.ZERO;
 
     // ==================== 技师档案扩展字段 ====================
 
@@ -77,6 +78,10 @@ public class Technician extends BaseEntity {
     /** 技师自定义服务价格（null 则从服务项目表取） */
     @Column(name = "service_price", precision = 10, scale = 2)
     private BigDecimal servicePrice;
+
+    /** 所属门店ID（关键字段：技师→门店从属关系） */
+    @Column(name = "store_id")
+    private Long storeId;
 
     /**
      * 技师状态枚举

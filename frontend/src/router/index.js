@@ -2,10 +2,16 @@ import { createRouter, createWebHashHistory } from 'vue-router'
 
 const routes = [
   {
+    path: '/login',
+    name: 'Login',
+    component: () => import('@/views/Login.vue'),
+    meta: { title: '登录 - 喜推推' }
+  },
+  {
     path: '/',
     name: 'Home',
     component: () => import('@/views/Home.vue'),
-    meta: { title: '喜推推' }
+    meta: { title: '喜推推', requiresAuth: true }
   },
   {
     path: '/service/:id',
@@ -48,6 +54,16 @@ const router = createRouter({
 // 页面标题守卫
 router.afterEach((to) => {
   document.title = to.meta.title || '喜推推'
+})
+
+// 路由守卫：未登录跳转到登录页
+router.beforeEach((to, from, next) => {
+  const token = localStorage.getItem('token')
+  if (to.name !== 'Login' && !token) {
+    next({ name: 'Login' })
+  } else {
+    next()
+  }
 })
 
 export default router
