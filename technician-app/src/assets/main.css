@@ -1,0 +1,133 @@
+/* ============================================
+   喜推推技师端 - 全局样式
+   品牌色沿用主站红色系，适配移动端 H5
+   ============================================ */
+
+:root {
+  --color-primary: #e74c3c;
+  --color-primary-light: #ff6b5a;
+  --color-primary-dark: #c0392b;
+  --color-success: #27ae60;
+  --color-warning: #f39c12;
+  --color-info: #3498db;
+  --color-bg: #f5f6fa;
+  --color-card-bg: #ffffff;
+  --color-text: #2c3e50;
+  --color-text-secondary: #7f8c8d;
+  --color-text-light: #bdc3c7;
+  --color-border: #ecf0f1;
+  --color-divider: #f0f0f0;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.06);
+  --shadow-float: 0 4px 16px rgba(0, 0, 0, 0.1);
+  --safe-area-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
+    'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial,
+    sans-serif;
+  font-size: 14px;
+  color: var(--color-text);
+  background: var(--color-bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+/* Vant 组件微调 */
+.van-nav-bar {
+  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
+}
+
+.van-nav-bar .van-nav-bar__title {
+  color: #fff;
+  font-weight: 600;
+}
+
+.van-nav-bar .van-icon {
+  color: #fff;
+}
+
+.van-nav-bar__text {
+  color: #fff;
+}
+
+.van-tabs__line {
+  background-color: var(--color-primary);
+}
+
+.van-button--primary {
+  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-light));
+  border: none;
+}
+
+.van-tag--primary {
+  background: var(--color-primary);
+}
+
+/* 安全区适配 */
+.safe-bottom {
+  padding-bottom: var(--safe-area-bottom);
+}
+
+/* 通用页面容器 */
+.page-container {
+  min-height: 100vh;
+  padding-bottom: calc(20px + var(--safe-area-bottom));
+}
+
+/* 通用卡片 */
+.stat-card {
+  background: var(--color-card-bg);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  margin: 12px 16px;
+  box-shadow: var(--shadow-card);
+}
+
+/* 订单状态标签 */
+.status-tag {
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+
+.status-pending {
+  background: #fff3e0;
+  color: #e67e22;
+}
+
+.status-accepted {
+  background: #e3f2fd;
+  color: #1976d2;
+}
+
+.status-in-service {
+  background: #e8f5e9;
+  color: #388e3c;
+}
+
+.status-completed {
+  background: #f3e5f5;
+  color: #7b1fa2;
+}
+
+/* 动画 */
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
+.pulse-anim {
+  animation: pulse 2s ease-in-out infinite;
+}

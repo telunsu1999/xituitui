@@ -1,0 +1,51 @@
+import { createRouter, createWebHashHistory } from 'vue-router'
+
+const routes = [
+  {
+    path: '/',
+    name: 'Dashboard',
+    component: () => import('@/views/Dashboard.vue'),
+    meta: { title: '数据大盘 - 喜推推门店管理' }
+  },
+  {
+    path: '/orders',
+    name: 'OrderList',
+    component: () => import('@/views/OrderList.vue'),
+    meta: { title: '订单管理 - 喜推推门店管理' }
+  },
+  {
+    path: '/technicians',
+    name: 'TechnicianManage',
+    component: () => import('@/views/TechnicianManage.vue'),
+    meta: { title: '技师管理 - 喜推推门店管理' }
+  },
+  {
+    path: '/settlement',
+    name: 'Settlement',
+    component: () => import('@/views/Settlement.vue'),
+    meta: { title: '资金结算 - 喜推推门店管理' }
+  },
+  {
+    path: '/appeals',
+    name: 'AppealList',
+    component: () => import('@/views/AppealList.vue'),
+    meta: { title: '申诉中心 - 喜推推门店管理' }
+  },
+  {
+    path: '/technician/profile/:id',
+    name: 'TechnicianProfile',
+    component: () => import('@/views/TechnicianProfile.vue'),
+    meta: { title: '技师档案 - 喜推推门店管理' }
+  }
+]
+
+const router = createRouter({
+  history: createWebHashHistory(),
+  routes
+})
+
+router.afterEach((to) => {
+  document.title = to.meta.title || '喜推推门店管理后台'
+})
+
+export default router
