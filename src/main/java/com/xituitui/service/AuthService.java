@@ -194,4 +194,41 @@ public class AuthService {
     }
 
     public String getPasswordHash() { return passwordEncoder.encode("123456"); }
+
+    /**
+     * 修改密码（三端统一）
+     */
+    @Transactional
+    public void changePassword(Long userId, String role, String oldPassword, String newPassword) {
+        switch (role) {
+            case "USER" -> {
+                User user = userRepository.findById(userId)
+                        .orElseThrow(() -> new IllegalArgumentException("用户不存在"));
+                if (!passwordEncoder.matches(oldPassword, user.getPassword())) {
+                    throw new IllegalArgumentException("旧密码输入错误");
+                }
+                user.setPassword(passwordEncoder.encode(newPassword));
+                userRepository.save(user);
+                log.info("用户 {} 密码已修改", userId);
+            }
+            case "TECHNICIAN" -> {
+                Technician tech = technicianRepository.findById(userId)
+                        .orElseThrow(() -> new IllegalArgumentException("技师不存在"));
+                if (!passwordEncoder.matches(oldPassword, tech.getPassword())) {
+                    throw new IllegalArgumentException("旧密码输入错误");
+                }
+                tech.setPassword(passwordEncoder.encode(newPassword));
+                technicianRepository.save(tech);
+                log.info("技师 {} 密码已修改", userId);
+            }
+            case "STORE_ADMIN" -> {
+                if (!passwordEncoder.matches(oldPassword, adminPasswordHash)) {
+                    throw new IllegalArgumentException("旧密码输入错误");
+                }
+                this.adminPasswordHash = passwordEncoder.encode(newPassword);
+                log.info("门店管理员密码已修改");
+            }
+            default -> throw new IllegalArgumentException("不支持的账户类型");
+        }
+    }
 }

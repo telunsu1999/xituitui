@@ -42,6 +42,18 @@ const routes = [
     name: 'TechnicianProfile',
     component: () => import('@/views/TechnicianProfile.vue'),
     meta: { title: '技师档案 - 喜推推门店管理' }
+  },
+  {
+    path: '/technician/invite',
+    name: 'TechnicianInvite',
+    component: () => import('@/views/TechnicianInvite.vue'),
+    meta: { title: '添加技师 - 喜推推门店管理' }
+  },
+  {
+    path: '/change-password',
+    name: 'ChangePassword',
+    component: () => import('@/views/ChangePassword.vue'),
+    meta: { title: '修改密码 - 喜推推门店管理' }
   }
 ]
 

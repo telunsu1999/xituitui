@@ -41,7 +41,7 @@ export function bannerImageUrl(title, w = 750, h = 300) {
 const CAT_COLORS = ['#e74c3c','#3498db','#27ae60','#f39c12','#9b59b6','#1abc9c','#e67e22','#2ecc71']
 export function categoryIconUrl(name, size = 64) {
   const idx = (name || '推').charCodeAt(0) % CAT_COLORS.length
-  const emoji = { '全身推拿':'💆','肩颈按摩':'💆‍♀️','足疗保健':'🦶','拔罐刮痧':'💨','艾灸理疗':'🔥','经络疏通':'🌀','小儿推拿':'👶','正骨复位':'🦴' }[name] || '💆'
+  const emoji = { '推拿按摩':'💆','全身推拿':'💆','肩颈按摩':'💆‍♀️','足疗保健':'🦶','拔罐刮痧':'🫙','艾灸理疗':'🔥','经络疏通':'🌀','小儿推拿':'👶','正骨复位':'🦴','传统理疗':'🪭','专项服务':'🎯' }[name] || '💆'
   return svgDataUri(`
     <svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
       <rect width="${size}" height="${size}" rx="12" fill="${CAT_COLORS[idx]}"/>

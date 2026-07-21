@@ -42,6 +42,42 @@ const routes = [
     name: 'TechnicianDetail',
     component: () => import('@/views/TechnicianDetail.vue'),
     meta: { title: '技师详情' }
+  },
+  {
+    path: '/service-list',
+    name: 'ServiceCategoryList',
+    component: () => import('@/views/ServiceCategoryList.vue'),
+    meta: { title: '服务列表' }
+  },
+  {
+    path: '/technician-page/:technicianId',
+    name: 'TechnicianServiceList',
+    component: () => import('@/views/TechnicianServiceList.vue'),
+    meta: { title: '技师主页' }
+  },
+  {
+    path: '/categories-all',
+    name: 'AllCategories',
+    component: () => import('@/views/AllCategories.vue'),
+    meta: { title: '全部分类' }
+  },
+  {
+    path: '/technicians-all',
+    name: 'AllTechnicians',
+    component: () => import('@/views/AllTechnicians.vue'),
+    meta: { title: '全部技师' }
+  },
+  {
+    path: '/profile',
+    name: 'Profile',
+    component: () => import('@/views/Profile.vue'),
+    meta: { title: '个人中心' }
+  },
+  {
+    path: '/change-password',
+    name: 'ChangePassword',
+    component: () => import('@/views/ChangePassword.vue'),
+    meta: { title: '修改密码' }
   }
 ]
 

@@ -34,4 +34,8 @@ public class ServiceItem extends BaseEntity {
 
     @Column(columnDefinition = "TEXT")
     private String description;
+
+    /** 服务分类（如"推拿按摩""足疗保健"等），为空时回退到 name */
+    @Column(length = 64)
+    private String category;
 }

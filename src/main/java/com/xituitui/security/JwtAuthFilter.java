@@ -40,13 +40,19 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                 setContext(1L, "TECHNICIAN");
             } else if ("mock-store-token".equals(token)) {
                 setContext(1L, "STORE_ADMIN");
-            } else if (jwtUtil.isValid(token)) {
+            } else {
                 try {
                     Claims claims = jwtUtil.parse(token);
                     setContext(Long.valueOf(claims.getSubject()), claims.get("role", String.class));
+                } catch (io.jsonwebtoken.ExpiredJwtException e) {
+                    response.setStatus(401);
+                    response.setContentType("application/json;charset=UTF-8");
+                    response.getWriter().write("{\"code\":401,\"message\":\"Token 已过期，请重新登录\"}");
+                    return;
                 } catch (Exception e) {
                     response.setStatus(401);
-                    response.getWriter().write("{\"code\":401,\"message\":\"Token 无效或已过期\"}");
+                    response.setContentType("application/json;charset=UTF-8");
+                    response.getWriter().write("{\"code\":401,\"message\":\"Token 无效\"}");
                     return;
                 }
             }

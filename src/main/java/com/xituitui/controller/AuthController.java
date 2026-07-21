@@ -1,5 +1,6 @@
 package com.xituitui.controller;
 
+import com.xituitui.security.SecurityConfig;
 import com.xituitui.service.AuthService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -88,6 +89,61 @@ public class AuthController {
         result.put("message", "登录成功");
         result.put("data", data);
         return ResponseEntity.ok(result);
+    }
+
+    /** 退出登录（前端调用，预埋黑名单架构） */
+    @PostMapping("/logout")
+    public ResponseEntity<Map<String, Object>> logout(
+            @org.springframework.web.bind.annotation.RequestHeader(value = "Authorization", required = false) String authHeader) {
+        if (authHeader != null && authHeader.startsWith("Bearer ")) {
+            String token = authHeader.substring(7);
+            log.info("用户登出: token={}...", token.length() > 20 ? token.substring(0, 20) : token);
+            // 预埋：后续可在此将 token 写入 Redis 黑名单
+            // redisTemplate.opsForValue().set("blacklist:token:" + token, "1", 7, TimeUnit.DAYS);
+        }
+        Map<String, Object> result = new HashMap<>();
+        result.put("code", 0);
+        result.put("message", "退出成功");
+        return ResponseEntity.ok(result);
+    }
+
+    /** 修改密码（三端统一） */
+    @PostMapping("/change-password")
+    public ResponseEntity<Map<String, Object>> changePassword(@RequestBody Map<String, String> body) {
+        Long userId = SecurityConfig.currentUserId();
+        String role = SecurityConfig.currentRole();
+
+        if (userId == null || role == null) {
+            return ResponseEntity.status(401).body(Map.of("code", 401, "message", "请先登录"));
+        }
+
+        String oldPassword = body.get("oldPassword");
+        String newPassword = body.get("newPassword");
+        String confirmPassword = body.get("confirmPassword");
+
+        if (oldPassword == null || oldPassword.isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("code", 400, "message", "请输入旧密码"));
+        }
+        if (newPassword == null || newPassword.isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("code", 400, "message", "请输入新密码"));
+        }
+        if (newPassword.length() < 6) {
+            return ResponseEntity.badRequest().body(Map.of("code", 400, "message", "新密码至少6位"));
+        }
+        if (!newPassword.equals(confirmPassword)) {
+            return ResponseEntity.badRequest().body(Map.of("code", 400, "message", "两次输入的新密码不一致"));
+        }
+
+        try {
+            authService.changePassword(userId, role, oldPassword, newPassword);
+            log.info("{} (id={}) 密码修改成功", role, userId);
+            Map<String, Object> result = new HashMap<>();
+            result.put("code", 0);
+            result.put("message", "密码修改成功，请重新登录");
+            return ResponseEntity.ok(result);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("code", 400, "message", e.getMessage()));
+        }
     }
 
     /** 一键初始化密码 (开发用) */

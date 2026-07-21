@@ -29,6 +29,9 @@ public class DataMigration implements CommandLineRunner {
         migrateCdnAvatars();
         migrateTechnicianProfiles();
         migrateStoreId();
+        seedExtraServiceItems();
+        seedTechnicianServiceLinks();
+        migrateServiceCategories();
         log.info("数据迁移检查完成（密码初始化请调用 POST /api/auth/init-passwords）");
     }
 
@@ -111,6 +114,83 @@ public class DataMigration implements CommandLineRunner {
             }
         } catch (Exception e) {
             log.warn("门店绑定迁移失败: {}", e.getMessage());
+        }
+    }
+
+    /** 补充服务项目（使首页分类丰富） */
+    private void seedExtraServiceItems() {
+        try {
+            Integer count = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM service_items", Integer.class);
+            if (count != null && count < 6) {
+                jdbcTemplate.update("INSERT INTO service_items (name, price, duration, description, created_at, updated_at) VALUES " +
+                        "('拔罐刮痧', 138.00, 40, '传统拔罐+刮痧，排毒祛湿', NOW(), NOW())," +
+                        "('艾灸理疗', 188.00, 50, '艾灸温经通络，驱寒养生', NOW(), NOW())," +
+                        "('经络疏通', 168.00, 45, '经络推拿疏通，缓解酸痛', NOW(), NOW())," +
+                        "('小儿推拿', 128.00, 30, '专业小儿推拿，温和安全', NOW(), NOW())," +
+                        "('正骨复位', 298.00, 60, '专业正骨复位，纠正体态', NOW(), NOW())" +
+                        " ON DUPLICATE KEY UPDATE name=name");
+                log.info("数据迁移: 补充 5 个服务项目");
+            }
+        } catch (Exception e) {
+            log.warn("补充服务项目失败: {}", e.getMessage());
+        }
+    }
+
+    /** 为现有技师补充服务绑定（让热门技师列表有数据） */
+    private void seedTechnicianServiceLinks() {
+        try {
+            Integer linkCount = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM technician_service_links WHERE is_active = true", Integer.class);
+            if (linkCount != null && linkCount >= 8) {
+                return; // 已足够，跳过
+            }
+            // 为技师 1-5 绑定服务
+            Object[][] bindings = {
+                    {1L, 1L, 0.70}, {1L, 2L, 0.70}, {1L, 3L, 0.70},
+                    {2L, 1L, 0.65}, {2L, 3L, 0.65},
+                    {3L, 2L, 0.70}, {3L, 3L, 0.70},
+                    {4L, 1L, 0.70}, {4L, 2L, 0.70},
+                    {5L, 3L, 0.70}, {5L, 2L, 0.70},
+            };
+            for (Object[] b : bindings) {
+                jdbcTemplate.update(
+                        "INSERT INTO technician_service_links (technician_id, service_item_id, store_id, commission_rate, is_active, created_at, updated_at) " +
+                        "SELECT ?, ?, 1, ?, true, NOW(), NOW() " +
+                        "WHERE NOT EXISTS (SELECT 1 FROM technician_service_links WHERE technician_id=? AND service_item_id=?)",
+                        b[0], b[1], b[2], b[0], b[1]);
+            }
+            log.info("数据迁移: 为技师创建了 {} 条服务绑定", bindings.length);
+        } catch (Exception e) {
+            log.warn("技师服务绑定失败: {}", e.getMessage());
+        }
+    }
+
+    /** 为服务项目补充分类字段 */
+    private void migrateServiceCategories() {
+        try {
+            Integer nullCat = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM service_items WHERE category IS NULL OR category = ''", Integer.class);
+            if (nullCat == null || nullCat == 0) return;
+
+            String[][] mapping = {
+                    {"全身推拿", "推拿按摩"},
+                    {"肩颈按摩", "推拿按摩"},
+                    {"足疗保健", "足疗保健"},
+                    {"拔罐刮痧", "传统理疗"},
+                    {"艾灸理疗", "传统理疗"},
+                    {"经络疏通", "传统理疗"},
+                    {"小儿推拿", "专项服务"},
+                    {"正骨复位", "专项服务"},
+            };
+            int updated = 0;
+            for (String[] m : mapping) {
+                updated += jdbcTemplate.update(
+                        "UPDATE service_items SET category = ? WHERE name = ? AND (category IS NULL OR category = '')",
+                        m[1], m[0]);
+            }
+            log.info("数据迁移: 补充了 {} 个服务项目的分类字段", updated);
+        } catch (Exception e) {
+            log.warn("服务分类迁移失败: {}", e.getMessage());
         }
     }
 }

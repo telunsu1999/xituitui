@@ -1,7 +1,11 @@
 <template>
   <div class="dashboard">
     <!-- 顶部栏 -->
-    <van-nav-bar title="📊 经营数据大盘" fixed placeholder />
+    <van-nav-bar title="📊 经营数据大盘" fixed placeholder>
+      <template #right>
+        <van-icon name="setting-o" size="20" @click="showLogoutSheet = true" />
+      </template>
+    </van-nav-bar>
 
     <div class="page-container">
       <!-- 加载中 -->
@@ -98,12 +102,17 @@
         </div>
       </template>
     </div>
+
+    <!-- 退出菜单 -->
+    <van-action-sheet v-model:show="showLogoutSheet" :actions="logoutActions" cancel-text="取消" @select="onLogoutSelect" />
   </div>
 </template>
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { showConfirmDialog, showToast } from 'vant'
+import axios from 'axios'
 import request from '@/utils/request'
 
 const router = useRouter()
@@ -179,6 +188,34 @@ onMounted(async () => {
   generateWeekData()
   loading.value = false
 })
+
+// ==================== 退出登录 ====================
+
+const showLogoutSheet = ref(false)
+const logoutActions = [{ name: '修改密码' }, { name: '退出登录', color: '#e74c3c' }]
+
+function onLogoutSelect(action) {
+  if (action.name === '退出登录') {
+    showConfirmDialog({
+      title: '确认退出',
+      message: '确定要退出登录吗？'
+    }).then(() => doLogout()).catch(() => {})
+  } else if (action.name === '修改密码') {
+    router.push({ name: 'ChangePassword' })
+  }
+}
+
+async function doLogout() {
+  try {
+    const token = localStorage.getItem('token')
+    if (token) {
+      await axios.post('/api/auth/logout', {}, { headers: { Authorization: `Bearer ${token}` } })
+    }
+  } catch {}
+  localStorage.clear()
+  router.replace('/login')
+  showToast('已退出登录')
+}
 </script>
 
 <style scoped>

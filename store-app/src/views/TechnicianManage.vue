@@ -3,10 +3,17 @@
     <van-nav-bar title="👨‍🔧 技师管理" fixed placeholder />
 
     <div class="page-container">
-      <!-- 搜索 -->
-      <van-search v-model="keyword" shape="round" placeholder="搜索技师姓名" show-action @search="loadList" @clear="loadList">
-        <template #action><div @click="loadList">搜索</div></template>
-      </van-search>
+      <!-- 搜索 + 添加技师 -->
+      <div class="search-row">
+        <div class="search-box">
+          <van-search v-model="keyword" shape="round" placeholder="搜索技师姓名" show-action @search="loadList" @clear="loadList">
+            <template #action><div @click="loadList">搜索</div></template>
+          </van-search>
+        </div>
+        <van-button class="add-tech-btn" type="danger" round size="small" icon="plus" @click="goInvite">
+          添加技师
+        </van-button>
+      </div>
 
       <van-loading v-if="loading" class="page-loading" type="spinner" size="32" vertical>加载中...</van-loading>
 
@@ -152,12 +159,33 @@ async function handleSettle(tech) {
   }
 }
 
+function goInvite() {
+  router.push({ name: 'TechnicianInvite' })
+}
+
 onMounted(loadList)
 </script>
 
 <style scoped>
 .tech-page { min-height: 100vh; background: #f5f6fa; }
 .page-loading { display: flex; justify-content: center; padding-top: 120px; }
+
+.search-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 16px;
+}
+
+.search-box {
+  flex: 1;
+  min-width: 0;
+}
+
+.add-tech-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
 
 .stats-bar {
   display: flex; justify-content: space-between;

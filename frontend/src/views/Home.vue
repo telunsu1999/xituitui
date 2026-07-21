@@ -8,6 +8,9 @@
           <van-icon name="records-o" size="20" color="var(--color-cyan)" />
           <span class="ho-text">订单</span>
         </div>
+        <div class="hero-user" @click="handleUserMenu">
+          <van-icon name="user-o" size="20" color="var(--color-cyan)" />
+        </div>
       </div>
       <van-search v-model="searchText" shape="round" placeholder="搜索服务、技师或门店" background="transparent" disabled @click="onSearchClick" />
     </div>
@@ -51,11 +54,16 @@
               <span class="tc-name">{{ tech.name }}</span>
               <span class="neon-gold">⭐{{ tech.rating }}</span>
             </div>
-            <div class="tc-skill">{{ tech.skillNames || '暂无' }}</div>
+            <div class="tc-skill">
+              <template v-if="Array.isArray(tech.skillNames) && tech.skillNames.length">
+                <span v-for="(svc, i) in tech.skillNames" :key="i" class="tc-tag">{{ svc }}</span>
+              </template>
+              <span v-else>{{ typeof tech.skillNames === 'string' ? tech.skillNames : '暂无服务' }}</span>
+            </div>
             <div class="tc-meta">
               <span v-if="tech.experience">{{ tech.experience }}年经验</span>
               <span class="tc-div" v-if="tech.experience && tech.serviceCount">·</span>
-              <span v-if="tech.serviceCount">{{ (tech.serviceCount/1000).toFixed(1) }}k单</span>
+              <span v-if="tech.serviceCount">{{ formatServiceCount(tech.serviceCount) }}单</span>
               <span class="tc-div">·</span>
               <span :class="tech.status==='ONLINE'?'tc-on':'tc-off'">{{ tech.status==='ONLINE'?'可预约':'忙碌' }}</span>
             </div>
@@ -68,15 +76,19 @@
     <div class="bottom-placeholder"></div>
 
     <div class="sos-float" @click="onSOS">🆘</div>
+
+    <!-- 退出菜单 -->
+    <van-action-sheet v-model:show="showSheet" :actions="sheetActions" cancel-text="取消" @select="onSheetSelect" />
   </div>
 </template>
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { showToast } from 'vant'
+import { showToast, showConfirmDialog } from 'vant'
+import axios from 'axios'
 import request from '@/utils/request'
-import { banners, serviceCategories as mockCategories, notices } from '@/mock/home'
+import { banners, serviceCategories as mockCategories, hotTechnicians as mockHotTechs, notices } from '@/mock/home'
 import { avatarUrl, categoryIconUrl } from '@/utils/images'
 
 const router = useRouter()
@@ -87,7 +99,7 @@ const categoriesLoading = ref(false)
 const serviceCategories = ref([])
 const fetchCategories = async () => {
   categoriesLoading.value = true
-  try { const res = await request.get('/api/service/list'); serviceCategories.value = (res.data.data||[]).map(item=>({id:item.id,name:item.name,icon:item.image||categoryIconUrl(item.name)})) }
+  try { const res = await request.get('/api/user/home/categories'); serviceCategories.value = (res.data.data||[]).map(item=>({id:item.id,name:item.name,count:item.count,icon:categoryIconUrl(item.name)})) }
   catch { serviceCategories.value = mockCategories }
   finally { categoriesLoading.value = false }
 }
@@ -96,18 +108,68 @@ const techLoading = ref(false)
 const hotTechnicians = ref([])
 const fetchTechnicians = async () => {
   techLoading.value = true
-  try { const res = await request.get('/api/technician/list'); hotTechnicians.value = res.data.data||[] }
-  catch { hotTechnicians.value = [] }
+  try {
+    const res = await request.get('/api/user/home/hot-technicians');
+    const raw = res.data.data || []
+    hotTechnicians.value = raw.map(t => ({
+      id: t.id,
+      name: t.name,
+      avatar: t.avatar || avatarUrl(t.name),
+      rating: t.rating || 0,
+      serviceCount: t.totalOrders || 0,
+      skillNames: Array.isArray(t.serviceNames) ? t.serviceNames : [],
+      experience: t.experience || 0,
+      status: t.status || 'OFFLINE',
+      tags: t.tags,
+      satisfactionRate: t.satisfactionRate,
+      description: t.description
+    }))
+  }
+  catch { hotTechnicians.value = mockHotTechs }
   finally { techLoading.value = false }
 }
 
 onMounted(() => { fetchCategories(); fetchTechnicians() })
 const onSearchClick = () => showToast('搜索功能开发中')
-const onCategoryClick = (cat) => router.push({ name: 'ServiceDetail', params: { id: cat.id } })
-const onTechnicianClick = (tech) => router.push({ name: 'TechnicianDetail', params: { id: tech.id } })
-const onMoreCategory = () => showToast('更多分类开发中')
-const onMoreTechnician = () => showToast('更多技师开发中')
+const onCategoryClick = (cat) => router.push({ path: '/service-list', query: { category: cat.name, name: cat.name } })
+const onTechnicianClick = (tech) => router.push({ path: `/technician-page/${tech.id}` })
+const onMoreCategory = () => router.push({ path: '/categories-all' })
+const onMoreTechnician = () => router.push({ path: '/technicians-all' })
 const onSOS = () => { if (confirm('确认发送SOS紧急求助？')) showToast('SOS已发送，门店将立即响应') }
+
+function formatServiceCount(n) {
+  if (!n) return '0'
+  if (n >= 10000) return (n / 10000).toFixed(1) + '万'
+  if (n >= 1000) return (n / 1000).toFixed(1) + 'k'
+  return String(n)
+}
+
+// ==================== 退出登录 ====================
+
+const showSheet = ref(false)
+const sheetActions = [{ name: '个人中心' }, { name: '退出登录', color: '#e74c3c' }]
+
+function onSheetSelect(action) {
+  if (action.name === '退出登录') {
+    showConfirmDialog({
+      title: '确认退出',
+      message: '确定要退出登录吗？'
+    }).then(() => doLogout()).catch(() => {})
+  } else if (action.name === '个人中心') {
+    router.push({ name: 'Profile' })
+  }
+}
+
+function handleUserMenu() {
+  showSheet.value = true
+}
+
+async function doLogout() {
+  try { const token = localStorage.getItem('token'); if (token) await axios.post('/api/auth/logout', {}, { headers: { Authorization: `Bearer ${token}` } }) } catch {}
+  localStorage.clear()
+  router.replace('/login')
+  showToast('已退出登录')
+}
 </script>
 
 <style scoped>
@@ -121,6 +183,7 @@ const onSOS = () => { if (confirm('确认发送SOS紧急求助？')) showToast('
 .hero-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
 .hero-logo { font-size: 22px; font-weight: 800; color: #fff; letter-spacing: 2px; }
 .hero-orders { display: flex; flex-direction: column; align-items: center; cursor: pointer; gap: 1px; }
+.hero-user { display: flex; flex-direction: column; align-items: center; cursor: pointer; gap: 1px; margin-left: 12px; }
 .ho-text { font-size: 10px; color: #8899aa; }
 .hero :deep(.van-search) { flex: 1; padding: 0; }
 .hero :deep(.van-search__content) { background: rgba(255,255,255,0.06); border-radius: 20px; }
@@ -148,6 +211,7 @@ const onSOS = () => { if (confirm('确认发送SOS紧急求助？')) showToast('
 .tc-row { display: flex; justify-content: space-between; align-items: center; }
 .tc-name { font-size: 15px; font-weight: 600; color: #fff; }
 .tc-skill { font-size: 12px; color: var(--color-cyan); margin: 2px 0; }
+.tc-tag { display: inline-block; font-size: 10px; color: var(--color-cyan); background: rgba(0,212,255,0.1); border: 1px solid rgba(0,212,255,0.2); border-radius: 6px; padding: 1px 6px; margin-right: 4px; margin-bottom: 2px; }
 .tc-meta { font-size: 11px; color: #556677; }
 .tc-div { margin: 0 6px; color: #334455; }
 .tc-on { color: #07C160; }
